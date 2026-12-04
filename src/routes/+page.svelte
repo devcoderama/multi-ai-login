@@ -4,14 +4,13 @@
     ArrowRight,
     Bot,
     ExternalLink,
-    Globe,
-    KeyRound,
     LoaderCircle,
     Plus,
     Send,
     TriangleAlert,
     User,
   } from "@lucide/svelte";
+  import ProviderIcon from "$lib/ProviderIcon.svelte";
   import { loadAccounts, providerLabel, type Account } from "$lib/accounts";
   import { chatWithFallback, type ChatMessage } from "$lib/api-client";
   import { openWebChat, clearWebSession } from "$lib/webview-accounts";
@@ -159,11 +158,7 @@
               ? 'bg-zinc-800 font-semibold text-white ring-1 ring-violet-500'
               : 'text-zinc-200'}"
           >
-            {#if account.mode === "api"}
-              <KeyRound class="h-4 w-4 shrink-0 text-emerald-400" />
-            {:else}
-              <Globe class="h-4 w-4 shrink-0 text-sky-400" />
-            {/if}
+            <ProviderIcon provider={account.provider} size={36} />
             <span class="min-w-0 flex-1">
               <span class="block truncate">{account.label}</span>
               <span class="block text-xs font-normal text-zinc-400">
@@ -193,7 +188,11 @@
     <section class="flex min-h-[540px] flex-col overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900">
       <div class="flex min-h-14 items-center justify-between gap-3 border-b border-zinc-800 px-4 py-3 sm:px-5">
         <p class="flex min-w-0 items-center gap-2 text-sm font-semibold">
-          <Bot class="h-4 w-4 shrink-0 text-violet-400" />
+          {#if selected}
+            <ProviderIcon provider={selected.provider} size={24} />
+          {:else}
+            <Bot class="h-4 w-4 shrink-0 text-violet-400" />
+          {/if}
           <span class="truncate">{selected ? `Chatting as ${selected.label}` : "Chat"}</span>
         </p>
         {#if selected?.mode === "webview"}

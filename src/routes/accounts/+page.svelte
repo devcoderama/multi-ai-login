@@ -18,6 +18,7 @@
     type AccountMode,
     type Provider,
   } from "$lib/accounts";
+  import ProviderIcon from "$lib/ProviderIcon.svelte";
 
   let accounts = $state<Account[]>([]);
   let label = $state("");
@@ -204,11 +205,7 @@
           <li
             class="flex items-center gap-3 rounded-2xl border border-zinc-800 bg-zinc-900 px-4 py-3.5"
           >
-            {#if account.mode === "api"}
-              <KeyRound class="h-5 w-5 shrink-0 text-emerald-400" />
-            {:else}
-              <Globe class="h-5 w-5 shrink-0 text-sky-400" />
-            {/if}
+            <ProviderIcon provider={account.provider} size={36} />
             <div class="min-w-0 flex-1">
               <p class="truncate text-sm font-semibold">{account.label}</p>
               <p class="text-xs text-zinc-400">
