@@ -1,9 +1,68 @@
 @import "tailwindcss";
 
+/*
+ * Design system — multi-ai-login (web-design skill applied)
+ * Brief: desktop chat app for one power user with many AI accounts.
+ * Direction: clean + modern, generous whitespace, strong grid,
+ * restrained palette, disciplined typography. One family (Inter),
+ * weights 400 / 500 / 600 / 700. One primary focal point per screen:
+ * the chat input on the Chat page, the Add-account form on Accounts.
+ * Palette: zinc neutrals, violet primary, emerald = API mode,
+ * sky = WebView mode, amber = fallback notice, red = error.
+ * Spacing scale: 4 / 8 / 12 / 16 / 24. Radius: 12 / 16.
+ */
+
 :root {
-  color-scheme: light dark;
+  color-scheme: dark;
+}
+
+html {
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
 }
 
 body {
-  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  background-color: #09090b; /* zinc-950 */
+  color: #f4f4f5; /* zinc-100 */
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background-color: #7c3aed; /* violet-600 */
+  color: #ffffff;
+}
+
+/* Slim, quiet scrollbars — decorative noise kept out of the way. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #3f3f46 transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background-color: #3f3f46;
+  border-radius: 8px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Keyboard focus must be visible, never hover-only. */
+:focus-visible {
+  outline: 2px solid #8b5cf6; /* violet-500 */
+  outline-offset: 2px;
+}
+
+/* Respect reduced-motion preference. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
