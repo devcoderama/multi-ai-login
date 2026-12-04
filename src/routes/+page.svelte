@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import {
+    ArrowRight,
     Bot,
     ExternalLink,
     Globe,
@@ -102,6 +103,24 @@
       error = err instanceof Error ? err.message : "Could not clear the saved session.";
     }
   }
+
+  // Manual fallback for WebView accounts: automatic fallback is
+  // API-only (the app cannot see a limit error inside the provider's
+  // website without reading the page, which it never does). This
+  // opens the next account of the same provider in one click — it is
+  // already signed in, thanks to its own session profile.
+  async function switchToNext() {
+    const next = orderedForSelected[1];
+    if (!next) return;
+    setSelected(next.id);
+    error = "";
+    try {
+      await openWebChat(next);
+      notice = `Switched to ${next.label}. If its limit is hit too, switch again to the next account.`;
+    } catch (err) {
+      error = err instanceof Error ? err.message : "Could not open the next account's web chat.";
+    }
+  }
 </script>
 
 {#if accounts.length === 0}
@@ -178,7 +197,16 @@
           <span class="truncate">{selected ? `Chatting as ${selected.label}` : "Chat"}</span>
         </p>
         {#if selected?.mode === "webview"}
-          <div class="flex shrink-0 items-center gap-2">
+          <div class="flex shrink-0 flex-wrap items-center justify-end gap-2">
+            {#if orderedForSelected.length > 1}
+              <button
+                onclick={switchToNext}
+                class="flex min-h-11 items-center gap-1.5 rounded-xl bg-violet-600 px-3.5 py-2 text-xs font-semibold text-white shadow-lg shadow-violet-600/20 transition-colors hover:bg-violet-500"
+              >
+                Pindah ke {orderedForSelected[1].label}
+                <ArrowRight class="h-3.5 w-3.5" />
+              </button>
+            {/if}
             <button
               onclick={clearSession}
               class="flex min-h-11 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-colors {confirmClear

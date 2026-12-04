@@ -68,7 +68,11 @@ Limits of this mode, honestly:
 - Each WebView account now has its own saved session profile
   (`<app data>/webview-sessions/<account id>/`), so muse1 and muse2 keep
   separate logins and stay signed in across app restarts. Use "Clear
-  session" on the Chat page to sign one account out.
+  session" on the Chat page to sign one account out. Automatic fallback
+  does not work in WebView mode (the app cannot see a limit error inside
+  the provider's website) — instead the Chat page has a one-click
+  "Pindah ke <next account>" button that opens the next account of the
+  same provider, already signed in.
 - Muse has no public API, so Muse accounts are WebView-only for now.
 
 ## Sessions are local
