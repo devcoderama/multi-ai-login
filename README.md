@@ -63,10 +63,12 @@ Limits of this mode, honestly:
   terms now restrict subscription OAuth tokens in third-party tools, and
   automating a web login can trigger rate limits, CAPTCHAs, or account
   restrictions. This app never automates a login, never reads cookies or
-  tokens from the WebView, and never calls a provider's private web
-  endpoints.
-- v1 WebViews share the app's cookie store, so open one WebView account
-  at a time per provider. Real per-account partitions are a later step.
+  tokens from the WebView, never reads the web page's content, and never
+  calls a provider's private web endpoints — no scraping, ever.
+- Each WebView account now has its own saved session profile
+  (`<app data>/webview-sessions/<account id>/`), so muse1 and muse2 keep
+  separate logins and stay signed in across app restarts. Use "Clear
+  session" on the Chat page to sign one account out.
 - Muse has no public API, so Muse accounts are WebView-only for now.
 
 ## Sessions are local

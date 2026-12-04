@@ -12,7 +12,7 @@ Release assets per platform:
 | --- | --- |
 | Linux (Debian/Ubuntu) | `multi-ai-login_<version>_amd64.deb` |
 | Linux (any distro) | `multi-ai-login_<version>_amd64.AppImage` |
-| macOS | `multi-ai-login_<version>_aarch64.dmg` (Apple Silicon), `…_x64.dmg` (Intel) |
+| macOS | `multi-ai-login_<version>_aarch64.dmg` (Apple Silicon only for now) |
 | Windows | `multi-ai-login_<version>_x64_en-US.msi`, `…_x64-setup.exe` |
 
 ## Install
@@ -43,7 +43,9 @@ curl -fsSL https://raw.githubusercontent.com/devcoderama/multi-ai-login/main/scr
 ```
 
 This downloads the `.dmg` for your chip (Apple Silicon / Intel) and
-copies the app into `/Applications`.
+copies the app into `/Applications`. Note: only an Apple Silicon
+(aarch64) macOS build is published for now — Intel Macs are not
+covered yet.
 
 Manual alternative: download the `.dmg` from the Releases page, open it
 and drag the app into `/Applications`.

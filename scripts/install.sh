@@ -62,8 +62,12 @@ trap 'rm -rf "$TMPDIR"' EXIT
 
 if [ "$OS" = "Darwin" ]; then
   need hdiutil
+  if [ "$ARCH" = "x86_64" ]; then
+    echo "Only an Apple Silicon (aarch64) macOS build is published for now; Intel Macs are not covered yet." >&2
+    exit 1
+  fi
   DMG="$TMPDIR/$APP.dmg"
-  download_asset "\.dmg$" "$DMG"
+  download_asset "aarch64\.dmg$" "$DMG"
   echo "Installing to /Applications..."
   MOUNT="$(hdiutil attach "$DMG" -nobrowse -readonly | grep -o '/Volumes/[^ ]*$' | head -n 1)"
   [ -n "$MOUNT" ] || { echo "Could not mount the .dmg." >&2; exit 1; }

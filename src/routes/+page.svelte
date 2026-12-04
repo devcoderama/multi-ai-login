@@ -13,7 +13,7 @@
   } from "@lucide/svelte";
   import { loadAccounts, providerLabel, type Account } from "$lib/accounts";
   import { chatWithFallback, type ChatMessage } from "$lib/api-client";
-  import { openWebChat } from "$lib/webview-accounts";
+  import { openWebChat, clearWebSession } from "$lib/webview-accounts";
 
   let accounts = $state<Account[]>([]);
   let selectedId = $state("");
@@ -21,6 +21,7 @@
   let sending = $state(false);
   let notice = $state("");
   let error = $state("");
+  let confirmClear = $state(false);
   let history = $state<(ChatMessage & { accountLabel?: string })[]>([]);
 
   const selected = $derived(accounts.find((a) => a.id === selectedId));
@@ -40,6 +41,7 @@
     history = [];
     notice = "";
     error = "";
+    confirmClear = false;
   }
 
   async function send(event: Event) {
@@ -82,6 +84,22 @@
       await openWebChat(selected);
     } catch (err) {
       error = err instanceof Error ? err.message : "Could not open the web chat window.";
+    }
+  }
+
+  async function clearSession() {
+    if (!selected) return;
+    if (!confirmClear) {
+      confirmClear = true;
+      return;
+    }
+    confirmClear = false;
+    error = "";
+    try {
+      await clearWebSession(selected);
+      notice = `Signed out of ${selected.label} — its saved session was deleted. Open the web chat to sign in again.`;
+    } catch (err) {
+      error = err instanceof Error ? err.message : "Could not clear the saved session.";
     }
   }
 </script>
@@ -160,12 +178,22 @@
           <span class="truncate">{selected ? `Chatting as ${selected.label}` : "Chat"}</span>
         </p>
         {#if selected?.mode === "webview"}
-          <button
-            onclick={openWeb}
-            class="flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-sky-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-sky-500"
-          >
-            <ExternalLink class="h-3.5 w-3.5" /> Open web chat
-          </button>
+          <div class="flex shrink-0 items-center gap-2">
+            <button
+              onclick={clearSession}
+              class="flex min-h-11 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-colors {confirmClear
+                ? 'bg-red-600 text-white hover:bg-red-500'
+                : 'text-red-300 hover:bg-zinc-800'}"
+            >
+              {confirmClear ? "Click again to sign out" : "Clear session"}
+            </button>
+            <button
+              onclick={openWeb}
+              class="flex min-h-11 items-center gap-1.5 rounded-xl bg-sky-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-sky-500"
+            >
+              <ExternalLink class="h-3.5 w-3.5" /> Open web chat
+            </button>
+          </div>
         {/if}
       </div>
 
@@ -175,8 +203,10 @@
             <Bot class="mx-auto mb-3 h-8 w-8 text-zinc-600" />
             <p class="text-sm leading-relaxed text-zinc-400">
               {#if selected?.mode === "webview"}
-                This is a WebView account. Open its web chat to sign in and chat there — the
-                session stays in that window, separate from your other accounts.
+                This is a WebView account with its own saved session. Open its
+                web chat and sign in once — the login stays saved in this
+                account's own profile, even after you close and reopen the
+                app, and it never mixes with your other accounts.
               {:else}
                 Type a message below. If {selected?.label} hits its limit, the app automatically
                 falls back to the next {selected ? providerLabel(selected.provider) : ""} account.

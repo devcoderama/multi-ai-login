@@ -166,6 +166,9 @@
         <Globe class="mt-0.5 h-4 w-4 shrink-0" />
         WebView mode: after adding, open this account from the Chat page and sign in on the
         provider's own site. No key is needed, and the app never reads your login.
+        The session is saved in this account's own profile, so you stay signed
+        in after restarting the app and it never mixes with your other accounts.
+        Use "Clear session" on the Chat page to sign out of one account.
       </p>
     {/if}
 
