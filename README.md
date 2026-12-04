@@ -8,6 +8,25 @@ One account = one login: `muse1`, `muse2`, `chatgpt1`, `chatgpt2`, and so on.
 Pick an account on the All-AI Chat page. If it hits its limit, the app
 automatically falls back to the next account of the same provider.
 
+## Install
+
+Ready installers for Linux, macOS and Windows are on the
+[Releases page](https://github.com/devcoderama/multi-ai-login/releases).
+Full install, update and uninstall instructions are in
+[INSTALL.md](INSTALL.md).
+
+Quick install — Linux / macOS:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/devcoderama/multi-ai-login/main/scripts/install.sh | bash
+```
+
+Quick install — Windows (PowerShell as Administrator):
+
+```powershell
+irm https://raw.githubusercontent.com/devcoderama/multi-ai-login/main/scripts/install.ps1 | iex
+```
+
 ## Stack
 
 - **Rust + Tauri 2** — desktop app, local only, no server
@@ -59,13 +78,6 @@ Nothing is sent to any server except the provider you chat with.
 > Move them to encrypted Rust storage (Tauri Stronghold / OS keychain)
 > before sharing the device or shipping widely. The Rust command
 > `app_data_dir` is already there as the starting point for that.
-
-## Download the app
-
-Ready installers for Linux, macOS and Windows are published on the
-[Releases page](https://github.com/devcoderama/multi-ai-login/releases)
-whenever a version tag (`v0.1.0`, …) is pushed. Full install, update and
-uninstall commands for all three platforms are in [INSTALL.md](INSTALL.md).
 
 ## Run it (desktop, from source)
 
