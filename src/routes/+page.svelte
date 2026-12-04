@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onDestroy, onMount } from "svelte";
   import {
     ArrowRight,
     Bot,
@@ -13,7 +13,13 @@
   import ProviderIcon from "$lib/ProviderIcon.svelte";
   import { loadAccounts, providerLabel, type Account } from "$lib/accounts";
   import { chatWithFallback, type ChatMessage } from "$lib/api-client";
-  import { openWebChat, clearWebSession } from "$lib/webview-accounts";
+  import {
+    clearWebSession,
+    listenWebviewReplies,
+    openWebChat,
+    sendWebChatMessage,
+    type WebviewReply,
+  } from "$lib/webview-accounts";
 
   let accounts = $state<Account[]>([]);
   let selectedId = $state("");
@@ -23,6 +29,13 @@
   let error = $state("");
   let confirmClear = $state(false);
   let history = $state<(ChatMessage & { accountLabel?: string })[]>([]);
+  // Experimental WebView bridge (in-app chat for WebView accounts):
+  // on by default once the user asked for it, toggleable in the header.
+  let bridge = $state(true);
+  let bridgeSeq = 0;
+  let bridgeTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const BRIDGE_KEY = "multi-ai-login:webview-bridge:v1";
 
   const selected = $derived(accounts.find((a) => a.id === selectedId));
   const orderedForSelected = $derived.by(() => {
@@ -31,10 +44,63 @@
     return [selected, ...sameProvider.filter((a) => a.id !== selected.id)];
   });
 
+  let unlistenBridge: (() => void) | undefined;
+
   onMount(() => {
     accounts = loadAccounts();
     if (accounts.length > 0) selectedId = accounts[0].id;
+    try {
+      bridge = localStorage.getItem(BRIDGE_KEY) !== "off";
+    } catch {
+      // localStorage unavailable — keep the bridge on.
+    }
+    listenWebviewReplies(handleBridgeReply).then((u) => {
+      unlistenBridge = u;
+    });
   });
+
+  onDestroy(() => {
+    unlistenBridge?.();
+    if (bridgeTimer) clearTimeout(bridgeTimer);
+  });
+
+  // One bridge reply update: streams into the placeholder assistant
+  // message of the currently selected account. `done` ends the wait;
+  // `error` ends it with a message.
+  function handleBridgeReply(reply: WebviewReply) {
+    if (!selected || reply.account_id !== selected.id) return;
+    if (reply.error) {
+      error = reply.error;
+      sending = false;
+      if (bridgeTimer) clearTimeout(bridgeTimer);
+      return;
+    }
+    const idx = history.length - 1;
+    if (idx >= 0 && history[idx].role === "assistant") {
+      history[idx] = { ...history[idx], content: reply.text };
+    }
+    if (reply.done) {
+      sending = false;
+      if (bridgeTimer) clearTimeout(bridgeTimer);
+      if (/limit|usage cap|try again later|you've reached/i.test(reply.text)) {
+        notice = `This reply mentions a limit — if ${selected.label} is out, switch to the next account with the button above.`;
+      }
+    }
+  }
+
+  function toggleBridge() {
+    bridge = !bridge;
+    try {
+      localStorage.setItem(BRIDGE_KEY, bridge ? "on" : "off");
+    } catch {
+      // ignore storage failures
+    }
+    if (!bridge) {
+      notice = "In-app chat is off — chat in the web chat window instead.";
+    } else {
+      notice = "";
+    }
+  }
 
   function setSelected(id: string) {
     selectedId = id;
@@ -47,12 +113,41 @@
   async function send(event: Event) {
     event.preventDefault();
     if (!selected || sending) return;
-    if (selected.mode === "webview") {
-      error = "This account is WebView mode — chat in its own window with the button below.";
-      return;
-    }
     const text = input.trim();
     if (!text) return;
+    if (selected.mode === "webview") {
+      // Experimental bridge: drive this account's web chat window in
+      // the background so the chat can happen here, in the app.
+      if (!bridge) {
+        error = "In-app chat is off for this account — use Open web chat, or turn the bridge on.";
+        return;
+      }
+      input = "";
+      error = "";
+      notice = "";
+      sending = true;
+      const seq = ++bridgeSeq;
+      history = [
+        ...history,
+        { role: "user", content: text },
+        { role: "assistant", content: "", accountLabel: selected.label },
+      ];
+      try {
+        await sendWebChatMessage(selected, text);
+        if (bridgeTimer) clearTimeout(bridgeTimer);
+        bridgeTimer = setTimeout(() => {
+          if (seq === bridgeSeq && sending) {
+            sending = false;
+            error =
+              "No reply came back from the web chat yet — open the web chat window to check, or switch accounts.";
+          }
+        }, 90000);
+      } catch (err) {
+        error = err instanceof Error ? err.message : "Could not send to the web chat.";
+        sending = false;
+      }
+      return;
+    }
     input = "";
     error = "";
     notice = "";
@@ -197,6 +292,15 @@
         </p>
         {#if selected?.mode === "webview"}
           <div class="flex shrink-0 flex-wrap items-center justify-end gap-2">
+            <button
+              onclick={toggleBridge}
+              title="Experimental: type here and the app drives this account's web chat window in the background."
+              class="flex min-h-11 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-colors {bridge
+                ? 'bg-violet-600/20 text-violet-200 ring-1 ring-violet-500/40 hover:bg-violet-600/30'
+                : 'text-zinc-400 hover:bg-zinc-800'}"
+            >
+              In-app chat: {bridge ? "On" : "Off"}
+            </button>
             {#if orderedForSelected.length > 1}
               <button
                 onclick={switchToNext}
@@ -233,7 +337,11 @@
                 This is a WebView account with its own saved session. Open its
                 web chat and sign in once — the login stays saved in this
                 account's own profile, even after you close and reopen the
-                app, and it never mixes with your other accounts.
+                app, and it never mixes with your other accounts. With
+                "In-app chat" on, you can also type below — the app drives
+                this account's web chat in the background (experimental: it
+                automates the provider's page, so it can break when the site
+                changes and carries a ban risk).
               {:else}
                 Type a message below. If {selected?.label} hits its limit, the app automatically
                 falls back to the next {selected ? providerLabel(selected.provider) : ""} account.
@@ -284,14 +392,16 @@
         <input
           bind:value={input}
           placeholder={selected?.mode === "webview"
-            ? "WebView account — use Open web chat above"
+            ? bridge
+              ? "Message via the WebView bridge (experimental)…"
+              : "WebView account — use Open web chat above"
             : "Message the selected AI…"}
-          disabled={sending || selected?.mode === "webview"}
+          disabled={sending || (selected?.mode === "webview" && !bridge)}
           class="min-h-11 min-w-0 flex-1 rounded-xl border border-zinc-700 bg-zinc-950 px-4 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-violet-500 focus:outline-none disabled:opacity-50"
         />
         <button
           type="submit"
-          disabled={sending || selected?.mode === "webview" || !input.trim()}
+          disabled={sending || (selected?.mode === "webview" && !bridge) || !input.trim()}
           class="flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-violet-600/20 transition-colors hover:bg-violet-500 disabled:opacity-50"
         >
           <Send class="h-4 w-4" /> <span class="hidden sm:inline">Send</span>

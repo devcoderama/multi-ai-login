@@ -62,9 +62,9 @@ Limits of this mode, honestly:
   subscription (ChatGPT Plus / Claude Pro) for model calls. Anthropic's
   terms now restrict subscription OAuth tokens in third-party tools, and
   automating a web login can trigger rate limits, CAPTCHAs, or account
-  restrictions. This app never automates a login, never reads cookies or
-  tokens from the WebView, never reads the web page's content, and never
-  calls a provider's private web endpoints — no scraping, ever.
+  restrictions. By default this app never automates a login, never reads
+  cookies or tokens from the WebView, and never calls a provider's
+  private web endpoints.
 - Each WebView account now has its own saved session profile
   (`<app data>/webview-sessions/<account id>/`), so muse1 and muse2 keep
   separate logins and stay signed in across app restarts. Use "Clear
@@ -73,6 +73,15 @@ Limits of this mode, honestly:
   the provider's website) — instead the Chat page has a one-click
   "Pindah ke <next account>" button that opens the next account of the
   same provider, already signed in.
+- **Experimental WebView bridge (v0.1.4, opt-in):** with "In-app chat"
+  turned on, typing in the app's own chat box drives that account's web
+  chat window in the background — the app types into the provider's
+  chat box, clicks send, and reads the reply back from the page, so
+  every logged-in AI (including Muse) works from the one chat page.
+  Be clear-eyed about this: it IS automation of the provider's website,
+  it can break whenever the provider changes its layout, and it carries
+  the ban / CAPTCHA risk above. Turn "In-app chat" off to go back to
+  manual WebView chat. API mode remains the supported path.
 - Muse has no public API, so Muse accounts are WebView-only for now.
 
 ## Sessions are local

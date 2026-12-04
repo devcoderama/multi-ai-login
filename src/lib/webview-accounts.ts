@@ -29,6 +29,7 @@
 // the session feel native: log in once, stay logged in.
 
 import { invoke } from "@tauri-apps/api/core";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { providerWebUrl } from "./accounts";
 import type { Account } from "./accounts";
 
@@ -60,4 +61,54 @@ export async function openWebChat(account: Account): Promise<string> {
  */
 export async function clearWebSession(account: Account): Promise<void> {
   await invoke("clear_web_session", { account_id: account.id });
+}
+
+// ---------------------------------------------------------------------------
+// Experimental WebView bridge (v0.1.4) — in-app chat for WebView accounts.
+// ---------------------------------------------------------------------------
+//
+// The user asked for this explicitly on 2026-12-04, three times, after
+// being told the risks: driving a provider's web chat with injected
+// JavaScript (type into the chat box, click send, read the reply from
+// the page) is automation of that provider's website. It can break
+// whenever the provider changes its layout, and it can trigger rate
+// limits, CAPTCHAs, or account restrictions — the user accepted that
+// risk for their own accounts. The bridge is therefore a clearly
+// labeled experiment with an on/off toggle (`multi-ai-login:webview-bridge:v1`,
+// default on once the user enables it); turning it off returns the app
+// to manual WebView chat. API mode stays the supported path.
+
+/** One reply update from the bridge, delivered as a `webview-reply` event. */
+export interface WebviewReply {
+  account_id: string;
+  text: string;
+  done: boolean;
+  error: string;
+}
+
+/**
+ * Send one message to a WebView account through the bridge. The Rust
+ * side reuses the account's window if it is open, otherwise creates it
+ * hidden (same per-account session profile), then injects the driver
+ * script. The reply arrives later via `listenWebviewReplies`.
+ */
+export async function sendWebChatMessage(account: Account, message: string): Promise<void> {
+  const url = webUrlFor(account);
+  if (!url) {
+    throw new Error(`Provider ${account.provider} has no web chat URL configured.`);
+  }
+  await invoke("webview_send_message", {
+    account_id: account.id,
+    url,
+    title: `${account.label} — web chat`,
+    provider: account.provider,
+    message,
+  });
+}
+
+/** Subscribe to bridge replies. Returns the unlisten function. */
+export function listenWebviewReplies(
+  handler: (reply: WebviewReply) => void,
+): Promise<UnlistenFn> {
+  return listen<WebviewReply>("webview-reply", (event) => handler(event.payload));
 }
