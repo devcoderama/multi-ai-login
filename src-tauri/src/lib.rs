@@ -62,7 +62,7 @@ async fn open_web_chat(
         return Ok(label);
     }
     let data_dir = webview_session_dir(&app, &account_id)?;
-    let parsed: tauri::Url = url.parse().map_err(|e| e.to_string())?;
+    let parsed = tauri::Url::parse(&url).map_err(|e| e.to_string())?;
     WebviewWindowBuilder::new(&app, &label, WebviewUrl::External(parsed))
         .title(title)
         .inner_size(1000.0, 700.0)
@@ -147,7 +147,7 @@ fn webview_bridge_reply(
 /// with JSON-encoded strings (safe to embed) before injection.
 /// No `format!` is used here, so the JavaScript braces need no escaping.
 fn webview_bridge_script(account_id: &str, provider: &str, message: &str) -> String {
-    let script = r#"(function () {
+    let script = r##"(function () {
   var accountId = __ACCOUNT_ID__;
   var provider = __PROVIDER__;
   var message = __MESSAGE__;
@@ -297,7 +297,7 @@ fn webview_bridge_script(account_id: &str, provider: &str, message: &str) -> Str
       reply("", false, "Chat input not found — open the web chat window and sign in first, then try again.");
     }
   }, 500);
-})();"#;
+})();"##;
     script
         .replacen(
             "__ACCOUNT_ID__",
@@ -335,7 +335,7 @@ async fn webview_send_message(
         Some(w) => w,
         None => {
             let data_dir = webview_session_dir(&app, &account_id)?;
-            let parsed: tauri::Url = url.parse().map_err(|e| e.to_string())?;
+            let parsed = tauri::Url::parse(&url).map_err(|e| e.to_string())?;
             WebviewWindowBuilder::new(&app, &label, WebviewUrl::External(parsed))
                 .title(title)
                 .inner_size(1000.0, 700.0)
