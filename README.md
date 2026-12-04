@@ -60,7 +60,14 @@ Nothing is sent to any server except the provider you chat with.
 > before sharing the device or shipping widely. The Rust command
 > `app_data_dir` is already there as the starting point for that.
 
-## Run it (desktop)
+## Download the app
+
+Ready installers for Linux, macOS and Windows are published on the
+[Releases page](https://github.com/devcoderama/multi-ai-login/releases)
+whenever a version tag (`v0.1.0`, …) is pushed. Full install, update and
+uninstall commands for all three platforms are in [INSTALL.md](INSTALL.md).
+
+## Run it (desktop, from source)
 
 ```bash
 npm install
