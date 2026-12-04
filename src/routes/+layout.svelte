@@ -17,7 +17,7 @@
         <Sparkles class="h-5 w-5 text-white" />
       </span>
       <div class="mr-2 leading-tight">
-        <p class="text-[15px] font-bold tracking-tight">multi-ai-login</p>
+        <p class="text-[15px] font-bold tracking-tight">Multi Ai</p>
         <p class="text-xs text-zinc-400">All your AI accounts, in one place</p>
       </div>
       <nav class="ml-auto flex gap-1 text-sm" aria-label="Main">
